@@ -1,0 +1,1078 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UC Discovery Engine — Reviews, Themes &amp; Evidence</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #f8fafc;
+    --surface: #ffffff;
+    --surface-2: #f1f5f9;
+    --ink: #0f172a;
+    --muted: #64748b;
+    --border: #e2e8f0;
+    --primary: #0f766e;
+    --primary-hover: #115e59;
+    --primary-soft: #ccfbf1;
+    --accent: #c2410c;
+    --accent-soft: #ffedd5;
+    --pos: #15803d;
+    --pos-soft: #dcfce7;
+    --neg: #b91c1c;
+    --neg-soft: #fee2e2;
+    --radius: 10px;
+    --shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+  }
+  * { box-sizing: border-box; min-width: 0; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font: 15px/1.55 'Inter', system-ui, -apple-system, sans-serif;
+  }
+  a { color: var(--primary); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+
+  .container { max-width: 1100px; margin: 0 auto; padding: 24px 20px 60px; }
+
+  /* Header & Fetch Bar */
+  .topbar {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 18px 20px;
+    position: sticky;
+    top: 0;
+    z-index: 20;
+  }
+  .topbar-inner {
+    max-width: 1100px;
+    margin: 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .brand h1 { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
+  .brand p { margin: 2px 0 0; font-size: 13px; color: var(--muted); }
+
+  .fetch-controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .sources-details { position: relative; }
+  .sources-details summary {
+    list-style: none;
+    cursor: pointer;
+    padding: 9px 14px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface);
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--ink);
+    user-select: none;
+  }
+  .sources-details summary:hover { background: var(--surface-2); }
+  .sources-menu {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 6px);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: 0 10px 25px rgba(15, 23, 42, 0.12);
+    padding: 12px 14px;
+    min-width: 230px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    z-index: 30;
+  }
+  .sources-menu label { display: flex; align-items: center; gap: 8px; font-size: 14px; cursor: pointer; }
+
+  button, input, select {
+    font: inherit;
+    font-size: 14px;
+    color: var(--ink);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 9px 12px;
+  }
+  button { cursor: pointer; font-weight: 600; transition: background 0.15s, border-color 0.15s; }
+  button:hover:not(:disabled) { background: var(--surface-2); }
+  button:disabled { opacity: 0.6; cursor: not-allowed; }
+  button.primary {
+    background: var(--primary);
+    color: #fff;
+    border-color: var(--primary);
+    padding: 9px 18px;
+  }
+  button.primary:hover:not(:disabled) { background: var(--primary-hover); border-color: var(--primary-hover); }
+  button:focus-visible, input:focus-visible, select:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+
+  /* Log box */
+  .log-box {
+    max-width: 1100px;
+    margin: 12px auto 0;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px;
+    color: var(--ink);
+    max-height: 180px;
+    overflow: auto;
+    white-space: pre-wrap;
+    display: none;
+  }
+
+  /* KPI Strip */
+  .kpis {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 12px;
+    margin-bottom: 22px;
+  }
+  .kpi-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    box-shadow: var(--shadow);
+  }
+  .kpi-card b { display: block; font-size: 24px; font-weight: 700; letter-spacing: -0.02em; }
+  .kpi-card span { font-size: 13px; color: var(--muted); }
+
+  /* Stepper / Tabs */
+  .tabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 20px;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 12px;
+    flex-wrap: wrap;
+  }
+  .tab-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 16px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--muted);
+    font-weight: 600;
+    font-size: 14px;
+  }
+  .tab-btn:hover { color: var(--ink); background: var(--surface-2); }
+  .tab-btn.active {
+    background: var(--ink);
+    color: #fff;
+    border-color: var(--ink);
+  }
+  .tab-step {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    font-size: 12px;
+    background: var(--surface-2);
+    color: var(--ink);
+  }
+  .tab-btn.active .tab-step { background: rgba(255,255,255,0.2); color: #fff; }
+
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  /* Filters bar */
+  .filters {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 10px;
+    margin-bottom: 16px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px;
+    box-shadow: var(--shadow);
+  }
+
+  /* Cards & Lists */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px 18px;
+    box-shadow: var(--shadow);
+  }
+  .review-list { display: flex; flex-direction: column; gap: 10px; }
+  .review-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    box-shadow: var(--shadow);
+  }
+  .review-text { margin: 0 0 10px; font-size: 15px; line-height: 1.55; color: var(--ink); }
+  .review-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    align-items: center;
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .chip {
+    display: inline-block;
+    font-size: 12px;
+    font-weight: 500;
+    padding: 2px 9px;
+    border-radius: 999px;
+    background: var(--surface-2);
+    color: var(--ink);
+    border: 1px solid var(--border);
+  }
+  .chip.pos { background: var(--pos-soft); color: var(--pos); border-color: transparent; }
+  .chip.neg { background: var(--neg-soft); color: var(--neg); border-color: transparent; }
+  .chip.theme { background: var(--primary-soft); color: var(--primary-hover); border-color: transparent; cursor: pointer; }
+  .chip.alt { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+
+  /* Themes grid */
+  .themes-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+    gap: 14px;
+  }
+  .theme-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .theme-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+  .theme-title { font-size: 16px; font-weight: 700; margin: 0; }
+  .theme-score {
+    font-size: 12px;
+    font-weight: 600;
+    padding: 3px 8px;
+    border-radius: 6px;
+    background: var(--primary-soft);
+    color: var(--primary-hover);
+    white-space: nowrap;
+  }
+  .theme-stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    padding: 10px 0;
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    font-size: 13px;
+  }
+  .theme-stats div b { display: block; font-size: 15px; }
+  .theme-stats div span { color: var(--muted); font-size: 12px; }
+  .bar-track { height: 6px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
+  .bar-fill { height: 100%; background: var(--primary); border-radius: 999px; }
+
+  /* Evidence layout */
+  .evidence-header {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+  }
+  .evidence-summary {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .ask-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    margin-bottom: 18px;
+    box-shadow: var(--shadow);
+  }
+  .ask-form { display: flex; gap: 8px; flex-wrap: wrap; }
+  .ask-form input { flex: 1 1 280px; }
+  .ask-answer {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+    font-size: 14.5px;
+    line-height: 1.6;
+  }
+
+  .pagination {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 16px;
+    font-size: 14px;
+    color: var(--muted);
+  }
+  .empty-state {
+    text-align: center;
+    padding: 48px 20px;
+    background: var(--surface);
+    border: 1px dashed var(--border);
+    border-radius: var(--radius);
+    color: var(--muted);
+  }
+  .empty-state h3 { margin: 0 0 6px; color: var(--ink); font-size: 17px; }
+
+  /* Loader banner */
+  .loader-banner {
+    max-width: 1100px;
+    margin: 12px auto 0;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 16px;
+    display: none;
+  }
+  .loader-banner.visible { display: block; }
+  .loader-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    justify-content: space-between;
+  }
+  .loader-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .spinner {
+    width: 18px;
+    height: 18px;
+    border: 2.5px solid var(--border);
+    border-top-color: var(--primary);
+    border-radius: 50%;
+    animation: spin 0.75s linear infinite;
+    flex: none;
+  }
+  .spinner.done {
+    border-color: var(--pos);
+    border-top-color: var(--pos);
+    animation: none;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loader-title { font-weight: 600; font-size: 14px; color: var(--ink); }
+  .loader-sub { font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 60vw; }
+  .loader-bar {
+    height: 5px;
+    background: var(--border);
+    border-radius: 999px;
+    overflow: hidden;
+    margin-top: 10px;
+  }
+  .loader-bar-fill {
+    height: 100%;
+    width: 15%;
+    background: var(--primary);
+    border-radius: 999px;
+    transition: width 0.4s ease;
+  }
+  .loader-toggle {
+    font-size: 12.5px;
+    padding: 4px 10px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--muted);
+  }
+  .loader-right { display: flex; align-items: center; gap: 10px; flex: none; }
+  .loader-timer {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--ink);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 4px 9px;
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <h1>UC Discovery Engine</h1>
+      <p id="freshStatus">Loading data…</p>
+    </div>
+    <div class="fetch-controls" id="fetchCtl">
+      <select id="fetchSize" aria-label="Fetch depth" style="padding:9px 10px">
+        <option value="full" selected>Max reviews (~1-2 min)</option>
+        <option value="click">Quick 3k (~15-25s)</option>
+      </select>
+      <details class="sources-details">
+        <summary>Sources</summary>
+        <div class="sources-menu" id="srcPick"></div>
+      </details>
+      <input id="tok" type="password" placeholder="Admin token" style="display:none;width:130px" aria-label="Admin token">
+      <button class="primary" id="fetchBtn">Fetch Data</button>
+    </div>
+  </div>
+  <div id="fetchLoader" class="loader-banner" role="status" aria-live="polite">
+    <div class="loader-row">
+      <div class="loader-left">
+        <div id="loaderSpin" class="spinner"></div>
+        <div>
+          <div id="loaderTitle" class="loader-title">Starting…</div>
+          <div id="loaderSub" class="loader-sub">Preparing data sources</div>
+        </div>
+      </div>
+      <div class="loader-right">
+        <span id="loaderTimer" class="loader-timer">0:00</span>
+        <button type="button" id="toggleLogBtn" class="loader-toggle">Show log</button>
+      </div>
+    </div>
+    <div class="loader-bar"><div id="loaderFill" class="loader-bar-fill"></div></div>
+  </div>
+  <pre id="flog" class="log-box"></pre>
+</header>
+
+<main class="container">
+  <section class="kpis" id="kpis">
+    <div class="kpi-card"><b>—</b><span>Reviews fetched</span></div>
+    <div class="kpi-card"><b>—</b><span>Sources</span></div>
+    <div class="kpi-card"><b>—</b><span>Themes extracted</span></div>
+    <div class="kpi-card"><b>—</b><span>Returning vs Leaving</span></div>
+  </section>
+
+  <nav class="tabs" aria-label="Workflow steps">
+    <button class="tab-btn active" data-tab="reviews"><span class="tab-step">1</span> Reviews</button>
+    <button class="tab-btn" data-tab="themes"><span class="tab-step">2</span> Themes</button>
+    <button class="tab-btn" data-tab="evidence"><span class="tab-step">3</span> Evidence &amp; Q&amp;A</button>
+  </nav>
+
+  <!-- STEP 1: REVIEWS -->
+  <section id="panel-reviews" class="panel active">
+    <div class="filters">
+      <input id="fSearch" placeholder="Search reviews…" aria-label="Search reviews">
+      <select id="fSource" aria-label="Filter by source"></select>
+      <select id="fCategory" aria-label="Filter by category"></select>
+      <select id="fSentiment" aria-label="Filter by sentiment"></select>
+      <select id="fRepeat" aria-label="Filter by repeat signal"></select>
+    </div>
+    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin:0 0 12px">
+      <div style="display:flex;align-items:center;gap:10px">
+        <p id="revCount" style="font-size:13.5px;color:var(--muted);margin:0"></p>
+        <button id="resetFiltersBtn" style="display:none;padding:4px 10px;font-size:12.5px">Reset filters</button>
+      </div>
+      <button id="goThemesBtn" style="padding:6px 14px;font-size:13.5px">Next: Themes →</button>
+    </div>
+    <div id="revList" class="review-list"></div>
+    <div class="pagination" id="revPager" style="display:none">
+      <button id="prevBtn">← Previous</button>
+      <span id="pageInfo"></span>
+      <button id="nextBtn">Next →</button>
+    </div>
+  </section>
+
+  <!-- STEP 2: THEMES -->
+  <section id="panel-themes" class="panel">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px">
+      <p style="margin:0;color:var(--muted);font-size:14px">Themes extracted from the fetched reviews. Click <b>View evidence</b> on any theme to inspect the supporting posts.</p>
+      <label style="font-size:13.5px;display:flex;align-items:center;gap:6px;cursor:pointer">
+        <input type="checkbox" id="showAllThemes"> Show out-of-scope themes (e.g. pricing)
+      </label>
+    </div>
+    <div id="themesGrid" class="themes-grid"></div>
+
+    <div id="clustersWrap" style="margin-top:28px;display:none">
+      <h3 style="font-size:16px;margin:0 0 10px">Discovered topic clusters (unsupervised NMF)</h3>
+      <div id="clustersGrid" class="themes-grid"></div>
+    </div>
+  </section>
+
+  <!-- STEP 3: EVIDENCE -->
+  <section id="panel-evidence" class="panel">
+    <div class="evidence-header">
+      <div>
+        <h2 id="evTitle" style="margin:0;font-size:20px">All Evidence</h2>
+        <p id="evSub" style="margin:2px 0 0;font-size:13.5px;color:var(--muted)">Select a theme to see supporting customer quotes and counts.</p>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <select id="evThemeSelect" aria-label="Select theme"></select>
+        <input id="evSearch" placeholder="Filter evidence…" aria-label="Filter evidence">
+      </div>
+    </div>
+
+    <div id="evSummary" class="evidence-summary"></div>
+
+    <div class="ask-box">
+      <form id="askForm" class="ask-form">
+        <input id="askInput" placeholder="Ask a question about the data (e.g. Why do AC customers stop booking?)" aria-label="Ask a question">
+        <button type="submit" class="primary">Ask</button>
+      </form>
+      <div id="askAnswer" class="ask-answer" style="display:none"></div>
+    </div>
+
+    <p id="evCount" style="font-size:13.5px;color:var(--muted);margin:0 0 10px"></p>
+    <div id="evList" class="review-list"></div>
+    <div class="pagination" id="evPager" style="display:none">
+      <button id="evPrevBtn">← Previous</button>
+      <span id="evPageInfo"></span>
+      <button id="evNextBtn">Next →</button>
+    </div>
+  </section>
+</main>
+
+<script>
+(() => {
+  const $ = s => document.querySelector(s);
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const fmt = n => Number(n || 0).toLocaleString('en-IN');
+  const pct = x => ((x || 0) * 100).toFixed(x < 0.01 && x > 0 ? 1 : 0) + '%';
+
+  const SRC = {
+    google_play: 'Play Store',
+    app_store: 'App Store',
+    youtube: 'YouTube',
+    reddit: 'Reddit',
+    trustpilot: 'Trustpilot',
+    consumer_complaints: 'ConsumerComplaints.in',
+    uc_filings: 'UC Filings',
+    uc_site_reviews: 'UC Review Page',
+    news_household_voices: 'News'
+  };
+  const ALL_SOURCES = ['google_play', 'app_store', 'youtube', 'reddit', 'trustpilot', 'consumer_complaints', 'uc_filings'];
+  const API_SOURCES = new Set(['youtube', 'reddit']);
+
+  let D = null;
+  let serverLLM = false;
+  let revPage = 0;
+  let revRows = [];
+  let evPage = 0;
+  let evRows = [];
+
+  // ---------- Tabs ----------
+  function switchTab(name) {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+    document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === `panel-${name}`));
+  }
+  document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+
+  // ---------- Review Card ----------
+  function renderPostCard(p) {
+    const senCls = p.se === 'positive' ? 'pos' : p.se === 'negative' ? 'neg' : '';
+    const themes = (p.tp || []).map(t => `<span class="chip theme" data-goto-theme="${esc(t)}" title="View evidence for ${esc(t)}">${esc(t)}</span>`).join('');
+    const alts = (p.a || []).map(a => `<span class="chip alt">${esc(a)}</span>`).join('');
+    const link = p.u ? `<a href="${esc(p.u)}" target="_blank" rel="noopener">Source ↗</a>` : '';
+    return `
+      <article class="review-card">
+        <p class="review-text">${esc(p.t)}</p>
+        <div class="review-meta">
+          <span><b>${esc(SRC[p.s] || p.s)}</b></span>
+          ${p.d ? `<span>${esc(p.d)}</span>` : ''}
+          ${p.r ? `<span>★ ${p.r}/5</span>` : ''}
+          ${p.se ? `<span class="chip ${senCls}">${esc(p.se)}</span>` : ''}
+          ${p.rs && p.rs !== 'Unknown' ? `<span>${esc(p.rs)}</span>` : ''}
+          <span style="margin-left:auto;font-family:ui-monospace,monospace;font-size:11.5px">${esc(p.id)}</span>
+          ${link}
+        </div>
+        ${(themes || alts) ? `<div class="chips">${themes}${alts}</div>` : ''}
+      </article>
+    `;
+  }
+
+  // Click any theme chip on a review to jump to its Evidence
+  document.addEventListener('click', e => {
+    const chip = e.target.closest('[data-goto-theme]');
+    if (!chip || !D) return;
+    openEvidenceForTheme(chip.dataset.gotoTheme);
+  });
+
+  // ---------- Render All ----------
+  function renderAll() {
+    if (!D) return;
+    const f = D.funnel || {};
+    const c = D.compare || {};
+    const nThemes = (D.opportunities || []).length;
+
+    $('#kpis').innerHTML = `
+      <div class="kpi-card"><b>${fmt(f.total)}</b><span>Reviews &amp; posts analysed</span></div>
+      <div class="kpi-card"><b>${D.n_sources || 0}</b><span>Data sources</span></div>
+      <div class="kpi-card"><b>${nThemes}</b><span>Themes extracted</span></div>
+      <div class="kpi-card"><b>${fmt(c.n_return)} · ${fmt(c.n_leave)}</b><span>Returning vs Leaving posts</span></div>
+    `;
+
+    setupReviews();
+    renderThemes();
+    setupEvidence();
+  }
+
+  // ---------- Step 1: Reviews ----------
+  let revBound = false;
+  function fillSelect(el, label, values) {
+    el.innerHTML = `<option value="">${label}</option>` + values.map(v => `<option value="${esc(v)}">${esc(SRC[v] || v)}</option>`).join('');
+  }
+
+  function setupReviews() {
+    const P = D.posts || [];
+    fillSelect($('#fSource'), 'All sources', [...new Set(P.map(p => p.s))]);
+    fillSelect($('#fCategory'), 'All categories', Object.keys((D.codebook && D.codebook.CATEGORY) || {}));
+    fillSelect($('#fSentiment'), 'All sentiments', ['positive', 'negative', 'mixed', 'neutral']);
+    fillSelect($('#fRepeat'), 'All repeat signals', ['Returns / loyal', 'Will not return', 'Was loyal, now leaving', 'Unknown']);
+
+    if (!revBound) {
+      revBound = true;
+      ['#fSearch', '#fSource', '#fCategory', '#fSentiment', '#fRepeat'].forEach(sel => {
+        $(sel).addEventListener('input', () => { revPage = 0; filterReviews(); });
+      });
+      $('#prevBtn').addEventListener('click', () => { if (revPage > 0) { revPage--; drawReviews(); } });
+      $('#nextBtn').addEventListener('click', () => { if ((revPage + 1) * 20 < revRows.length) { revPage++; drawReviews(); } });
+      $('#resetFiltersBtn').addEventListener('click', () => {
+        ['#fSearch', '#fSource', '#fCategory', '#fSentiment', '#fRepeat'].forEach(sel => { $(sel).value = ''; });
+        revPage = 0;
+        filterReviews();
+      });
+      $('#goThemesBtn').addEventListener('click', () => { switchTab('themes'); window.scrollTo({ top: 0, behavior: 'smooth' }); });
+    }
+    filterReviews();
+  }
+
+  function filterReviews() {
+    const q = $('#fSearch').value.toLowerCase().trim();
+    const s = $('#fSource').value;
+    const c = $('#fCategory').value;
+    const se = $('#fSentiment').value;
+    const rs = $('#fRepeat').value;
+    const hasFilter = !!(q || s || c || se || rs);
+    $('#resetFiltersBtn').style.display = hasFilter ? 'inline-block' : 'none';
+    revRows = (D.posts || []).filter(p =>
+      (!q || p.t.toLowerCase().includes(q)) &&
+      (!s || p.s === s) &&
+      (!c || (p.c || []).includes(c)) &&
+      (!se || p.se === se) &&
+      (!rs || p.rs === rs)
+    );
+    drawReviews();
+  }
+
+  function drawReviews() {
+    const total = revRows.length;
+    $('#revCount').textContent = `${fmt(total)} reviews match`;
+    const slice = revRows.slice(revPage * 20, revPage * 20 + 20);
+    $('#revList').innerHTML = slice.length
+      ? slice.map(renderPostCard).join('')
+      : '<div class="empty-state"><h3>No matching reviews</h3><p>Try clearing a filter or fetching fresh data.</p></div>';
+    const pager = $('#revPager');
+    if (total > 20) {
+      pager.style.display = 'flex';
+      $('#pageInfo').textContent = `Page ${revPage + 1} of ${Math.ceil(total / 20)}`;
+      $('#prevBtn').disabled = revPage === 0;
+      $('#nextBtn').disabled = (revPage + 1) * 20 >= total;
+    } else {
+      pager.style.display = 'none';
+    }
+  }
+
+  // ---------- Step 2: Themes ----------
+  function renderThemes() {
+    const showAll = $('#showAllThemes').checked;
+    const opps = (D.opportunities || []).filter(o => showAll || !o.out_of_scope);
+    const maxScore = Math.max(...opps.map(o => o.score || 0), 1);
+
+    $('#themesGrid').innerHTML = opps.length ? opps.map(o => `
+      <div class="theme-card">
+        <div>
+          <div class="theme-head">
+            <h3 class="theme-title">${esc(o.topic)}</h3>
+            <span class="theme-score">Score ${o.score}</span>
+          </div>
+          <p style="margin:6px 0 10px;font-size:13px;color:var(--muted)">${esc(o.step || 'Customer experience theme')}</p>
+          <div class="bar-track"><div class="bar-fill" style="width:${Math.max((o.score / maxScore) * 100, 3)}%"></div></div>
+        </div>
+        <div class="theme-stats">
+          <div><b>${fmt(o.n)}</b><span>Posts</span></div>
+          <div><b>${o.churn_lift ? o.churn_lift.toFixed(1) + '×' : '—'}</b><span>Leave link</span></div>
+          <div><b>${pct(o.happy_share)}</b><span>Otherwise happy</span></div>
+        </div>
+        <button data-goto-theme="${esc(o.topic)}">View evidence →</button>
+      </div>
+    `).join('') : '<div class="empty-state"><h3>No themes yet</h3><p>Click <b>Fetch Data</b> to collect reviews and extract themes.</p></div>';
+
+    const clusters = D.raw_clusters || [];
+    if (clusters.length) {
+      $('#clustersWrap').style.display = 'block';
+      $('#clustersGrid').innerHTML = clusters.map(cl => `
+        <div class="theme-card">
+          <div>
+            <div class="theme-head">
+              <h3 class="theme-title">${esc(cl.name || `Cluster ${cl.id}`)}</h3>
+              <span class="chip">${fmt(cl.n)} posts</span>
+            </div>
+            <p style="margin:8px 0 0;font-size:13px;color:var(--muted)">Keywords: ${esc((cl.terms || []).slice(0, 7).join(', '))}</p>
+          </div>
+          ${cl.action ? `<span style="font-size:12px;color:var(--muted)">${esc(cl.action)}</span>` : ''}
+        </div>
+      `).join('');
+    } else {
+      $('#clustersWrap').style.display = 'none';
+    }
+  }
+  $('#showAllThemes').addEventListener('change', () => { if (D) renderThemes(); });
+
+  // ---------- Step 3: Evidence & Q&A ----------
+  let evBound = false;
+  function setupEvidence() {
+    const topics = (D.opportunities || []).map(o => o.topic);
+    $('#evThemeSelect').innerHTML = '<option value="">All themes</option>' + topics.map(t => `<option value="${esc(t)}">${esc(t)}</option>`).join('');
+    if (!evBound) {
+      evBound = true;
+      $('#evThemeSelect').addEventListener('change', () => { evPage = 0; filterEvidence(); });
+      $('#evSearch').addEventListener('input', () => { evPage = 0; filterEvidence(); });
+      $('#evPrevBtn').addEventListener('click', () => { if (evPage > 0) { evPage--; drawEvidence(); } });
+      $('#evNextBtn').addEventListener('click', () => { if ((evPage + 1) * 15 < evRows.length) { evPage++; drawEvidence(); } });
+      $('#askForm').addEventListener('submit', handleAsk);
+    }
+    filterEvidence();
+  }
+
+  function openEvidenceForTheme(topic) {
+    $('#evThemeSelect').value = topic;
+    evPage = 0;
+    filterEvidence();
+    switchTab('evidence');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function filterEvidence() {
+    const theme = $('#evThemeSelect').value;
+    const q = $('#evSearch').value.toLowerCase().trim();
+    const posts = D.posts || [];
+    evRows = posts.filter(p =>
+      (!theme || (p.tp || []).includes(theme)) &&
+      (!q || p.t.toLowerCase().includes(q))
+    );
+
+    if (theme) {
+      const opp = (D.opportunities || []).find(o => o.topic === theme);
+      $('#evTitle').textContent = theme;
+      $('#evSub').textContent = opp ? `${opp.step} · ${fmt(opp.n)} total posts` : 'Filtered theme evidence';
+    } else {
+      $('#evTitle').textContent = 'All Evidence';
+      $('#evSub').textContent = 'Showing supporting customer posts across all themes.';
+    }
+
+    const nNeg = evRows.filter(p => p.se === 'negative').length;
+    const nPos = evRows.filter(p => p.se === 'positive').length;
+    const nLeave = evRows.filter(p => p.rs === 'Will not return' || p.rs === 'Was loyal, now leaving').length;
+    const nRet = evRows.filter(p => p.rs === 'Returns / loyal').length;
+
+    const altCounts = {};
+    evRows.forEach(p => (p.a || []).forEach(a => { altCounts[a] = (altCounts[a] || 0) + 1; }));
+    const topAlt = Object.entries(altCounts).sort((a, b) => b[1] - a[1])[0];
+
+    $('#evSummary').innerHTML = `
+      <div class="kpi-card"><b>${fmt(evRows.length)}</b><span>Matching evidence posts</span></div>
+      <div class="kpi-card"><b>${evRows.length ? pct(nNeg / evRows.length) : '—'}</b><span>Negative (${fmt(nPos)} positive)</span></div>
+      <div class="kpi-card"><b>${fmt(nLeave)} vs ${fmt(nRet)}</b><span>Leaving vs Returning</span></div>
+      <div class="kpi-card"><b>${topAlt ? esc(topAlt[0]) : 'None'}</b><span>Top alternative named</span></div>
+    `;
+
+    drawEvidence();
+  }
+
+  function drawEvidence() {
+    const total = evRows.length;
+    $('#evCount').textContent = `${fmt(total)} supporting posts`;
+    const slice = evRows.slice(evPage * 15, evPage * 15 + 15);
+    $('#evList').innerHTML = slice.length
+      ? slice.map(renderPostCard).join('')
+      : '<div class="empty-state"><h3>No evidence posts found</h3><p>Try another theme or search keyword.</p></div>';
+    const pager = $('#evPager');
+    if (total > 15) {
+      pager.style.display = 'flex';
+      $('#evPageInfo').textContent = `Page ${evPage + 1} of ${Math.ceil(total / 15)}`;
+      $('#evPrevBtn').disabled = evPage === 0;
+      $('#evNextBtn').disabled = (evPage + 1) * 15 >= total;
+    } else {
+      pager.style.display = 'none';
+    }
+  }
+
+  // ---------- Q&A over Evidence ----------
+  function retrieve(q, k) {
+    const words = (q.toLowerCase().match(/[a-z\u0900-\u097f]{3,}/g) || [])
+      .filter(x => !new Set(['the','and','why','what','how','who','does','did','they','for','with','are','not','customers','customer','urban','company','book','again','service','services']).has(x));
+    return (D.posts || []).map(p => {
+      const t = p.t.toLowerCase();
+      let s = 0;
+      words.forEach(w => { if (t.includes(w)) s += 1 + ((p.tp || []).join(' ').toLowerCase().includes(w) ? 1 : 0); });
+      if (p.rs !== 'Unknown') s += 0.3;
+      return [s, p];
+    }).filter(x => x[0] > 0).sort((a, b) => b[0] - a[0]).slice(0, k).map(x => x[1]);
+  }
+
+  async function handleAsk(e) {
+    e.preventDefault();
+    if (!D) return;
+    const q = $('#askInput').value.trim();
+    if (!q) return;
+    const ans = $('#askAnswer');
+    ans.style.display = 'block';
+    const ev = retrieve(q, 25);
+
+    if (!serverLLM) {
+      ans.innerHTML = `<p style="margin:0 0 8px"><b>Matched ${ev.length} relevant posts</b> (LLM not configured on server — showing direct evidence below):</p>` +
+        ev.slice(0, 6).map(renderPostCard).join('');
+      return;
+    }
+
+    ans.innerHTML = '<span style="color:var(--muted)">Analysing evidence…</span>';
+    const prompt = `Answer the QUESTION using ONLY these customer posts. Be concise (100-160 words) and cite post IDs in brackets like [gp_123].\nPOSTS:\n${ev.map(p => `[${p.id}] (${p.s}, ${p.rs}) ${p.t.slice(0, 260)}`).join('\n')}\nQUESTION: ${q}`;
+    try {
+      const r = await fetch('api/llm', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ prompt, json: false }) });
+      if (!r.ok) throw new Error('LLM error');
+      const j = await r.json();
+      const text = j.text || '';
+      const ids = [...text.matchAll(/\[([a-z]{2,3}_[^\]\s,]+)\]/g)].map(m => m[1]);
+      const cited = ev.filter(p => ids.includes(p.id)).concat(ev).filter((p, i, a) => a.indexOf(p) === i).slice(0, 5);
+      ans.innerHTML = `<p style="margin:0 0 12px">${esc(text).replace(/\n/g, '<br>')}</p>` +
+        (cited.length ? `<div style="font-size:12.5px;color:var(--muted);margin-bottom:8px">Cited evidence</div><div class="review-list">${cited.map(renderPostCard).join('')}</div>` : '');
+    } catch (err) {
+      ans.innerHTML = `<p style="color:var(--muted);margin:0 0 8px">Could not reach the LLM. Showing top matched evidence:</p>` +
+        ev.slice(0, 6).map(renderPostCard).join('');
+    }
+  }
+
+  // ---------- Data Load & Live Fetch ----------
+  async function loadData() {
+    const r = await fetch('data.json', { cache: 'no-store' });
+    if (!r.ok) throw new Error('nodata');
+    D = await r.json();
+    const when = D.collected_at ? new Date(D.collected_at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }) : 'unknown time';
+    $('#freshStatus').textContent = `Updated ${when} · ${fmt((D.funnel || {}).total)} reviews across ${D.n_sources || 0} sources`;
+    renderAll();
+  }
+
+  let timerHandle = null;
+  let fetchStartedMs = 0;
+
+  function fmtElapsed(sec) {
+    const s = Math.max(0, Math.floor(sec));
+    const m = Math.floor(s / 60);
+    const r = s % 60;
+    return `${m}:${r < 10 ? '0' : ''}${r}`;
+  }
+
+  function startTimer(startedUnix) {
+    fetchStartedMs = startedUnix ? startedUnix * 1000 : Date.now();
+    if (timerHandle) clearInterval(timerHandle);
+    const update = () => {
+      $('#loaderTimer').textContent = fmtElapsed((Date.now() - fetchStartedMs) / 1000);
+    };
+    update();
+    timerHandle = setInterval(update, 500);
+  }
+
+  function stopTimer() {
+    if (timerHandle) { clearInterval(timerHandle); timerHandle = null; }
+  }
+
+  function setLoader(state, logLines, startedUnix, finishedUnix) {
+    const banner = $('#fetchLoader');
+    const spin = $('#loaderSpin');
+    const title = $('#loaderTitle');
+    const sub = $('#loaderSub');
+    const fill = $('#loaderFill');
+    const btn = $('#fetchBtn');
+    const lastLine = (logLines && logLines.length) ? logLines[logLines.length - 1] : '';
+
+    banner.classList.add('visible');
+    spin.classList.remove('done');
+
+    if (state === 'starting') {
+      if (!timerHandle) startTimer(startedUnix);
+      title.textContent = 'Starting fetch…';
+      sub.textContent = lastLine || 'Connecting to selected sources';
+      fill.style.width = '15%';
+      btn.textContent = 'Fetching…';
+    } else if (state === 'fetching') {
+      if (!timerHandle) startTimer(startedUnix);
+      title.textContent = 'Step 1/2: Fetching reviews…';
+      sub.textContent = lastLine || 'Collecting posts from Play Store, App Store, Trustpilot, ConsumerComplaints…';
+      fill.style.width = '48%';
+      btn.textContent = 'Fetching…';
+    } else if (state === 'analysing') {
+      if (!timerHandle) startTimer(startedUnix);
+      title.textContent = 'Step 2/2: Extracting themes & evidence…';
+      sub.textContent = lastLine || 'Clustering topics and scoring customer themes';
+      fill.style.width = '82%';
+      btn.textContent = 'Analysing…';
+    } else if (state === 'done') {
+      stopTimer();
+      const totalS = (startedUnix && finishedUnix) ? Math.max(1, Math.round(finishedUnix - startedUnix)) : Math.round((Date.now() - fetchStartedMs) / 1000);
+      $('#loaderTimer').textContent = fmtElapsed(totalS);
+      spin.classList.add('done');
+      title.textContent = `Done in ${totalS}s! Moving to Themes…`;
+      sub.textContent = 'Reviews fetched and themes extracted.';
+      fill.style.width = '100%';
+      btn.textContent = 'Fetch Data';
+    } else if (state === 'error') {
+      stopTimer();
+      spin.classList.add('done');
+      title.textContent = 'Fetch failed';
+      sub.textContent = lastLine || 'Check log for details';
+      fill.style.width = '100%';
+      btn.textContent = 'Fetch Data';
+    }
+  }
+
+  $('#toggleLogBtn').addEventListener('click', () => {
+    const log = $('#flog');
+    const open = log.style.display === 'block';
+    log.style.display = open ? 'none' : 'block';
+    $('#toggleLogBtn').textContent = open ? 'Show log' : 'Hide log';
+  });
+
+  document.addEventListener('click', e => {
+    const det = document.querySelector('.sources-details');
+    if (det && det.open && !det.contains(e.target)) det.open = false;
+  });
+
+  function setupFetch(health) {
+    if (health.needs_token) $('#tok').style.display = 'inline-block';
+    $('#srcPick').innerHTML = ALL_SOURCES.map(k => {
+      const needsApi = API_SOURCES.has(k);
+      return `<label><input type="checkbox" value="${k}" ${needsApi ? '' : 'checked'}> ${esc(SRC[k] || k)}${needsApi ? ' <span style="font-size:11.5px;color:var(--muted)">(API)</span>' : ''}</label>`;
+    }).join('');
+
+    $('#fetchBtn').addEventListener('click', async () => {
+      const det = document.querySelector('.sources-details');
+      if (det) det.open = false;
+      const sources = [...document.querySelectorAll('#srcPick input:checked')].map(i => i.value);
+      if (!sources.length) return;
+      const log = $('#flog');
+      log.textContent = 'Starting fetch…';
+      startTimer();
+      setLoader('starting', []);
+      const r = await fetch('api/refresh', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-admin-token': $('#tok').value || '' },
+        body: JSON.stringify({ sources, size: $('#fetchSize').value })
+      });
+      if (!r.ok) {
+        if (r.status === 409) {
+          $('#fetchBtn').disabled = true;
+          pollStatus();
+          return;
+        }
+        const err = await r.json().catch(() => ({ detail: 'Could not start fetch' }));
+        if (r.status === 429) {
+          stopTimer();
+          $('#loaderSpin').classList.add('done');
+          $('#loaderTitle').textContent = 'Already up to date';
+          $('#loaderSub').textContent = err.detail || 'Data was refreshed just now.';
+          $('#loaderFill').style.width = '100%';
+          $('#fetchBtn').textContent = 'Fetch Data';
+          setTimeout(() => { $('#fetchLoader').classList.remove('visible'); }, 3000);
+          return;
+        }
+        setLoader('error', [err.detail || 'Could not start fetch']);
+        log.textContent = err.detail || 'Could not start fetch';
+        return;
+      }
+      $('#fetchBtn').disabled = true;
+      pollStatus();
+    });
+  }
+
+  async function pollStatus() {
+    const log = $('#flog');
+    let misses = 0;
+    for (;;) {
+      await new Promise(r => setTimeout(r, 1200));
+      let s;
+      try {
+        const res = await fetch('api/status', { cache: 'no-store' });
+        if (!res.ok) throw new Error('status');
+        s = await res.json();
+        misses = 0;
+      } catch {
+        misses++;
+        if (misses >= 10) {
+          setLoader('error', ['Connection lost while checking progress. Please try again.']);
+          $('#fetchBtn').disabled = false;
+          return;
+        }
+        continue;
+      }
+      setLoader(s.state, s.log || [], s.started, s.finished);
+      log.textContent = `Status: ${s.state}\n` + (s.log || []).join('\n');
+      log.scrollTop = log.scrollHeight;
+      if (s.state === 'done') {
+        $('#fetchBtn').disabled = false;
+        try {
+          await loadData();
+          log.textContent += '\nDone! Reviews, themes, and evidence updated.';
+          switchTab('themes');
+          setTimeout(() => { $('#fetchLoader').classList.remove('visible'); }, 2200);
+        } catch {}
+        return;
+      }
+      if (s.state === 'idle') {
+        stopTimer();
+        $('#fetchBtn').disabled = false;
+        $('#fetchBtn').textContent = 'Fetch Data';
+        $('#fetchLoader').classList.remove('visible');
+        return;
+      }
+      if (s.state === 'error') {
+        $('#fetchBtn').disabled = false;
+        log.style.display = 'block';
+        $('#toggleLogBtn').textContent = 'Hide log';
+        return;
+      }
+    }
+  }
+
+  (async () => {
+    let h = null;
+    try {
+      const r = await fetch('api/health', { cache: 'no-store' });
+      if (r.ok) { h = await r.json(); serverLLM = h.llm === true; }
+    } catch {}
+
+    $('#freshStatus').textContent = 'Ready — click Fetch Data to load reviews and themes';
+    $('#revList').innerHTML = '<div class="empty-state"><h3>Ready to start</h3><p>Click <b>Fetch Data</b> in the top right to load cached &amp; new reviews, extract themes, and explore evidence.</p></div>';
+    $('#themesGrid').innerHTML = '<div class="empty-state"><h3>No themes yet</h3><p>Click <b>Fetch Data</b> to extract themes from reviews.</p></div>';
+    $('#evList').innerHTML = '<div class="empty-state"><h3>No evidence yet</h3><p>Click <b>Fetch Data</b> to inspect supporting evidence.</p></div>';
+
+    if (h && h.refresh) {
+      setupFetch(h);
+      try {
+        const s = await (await fetch('api/status', { cache: 'no-store' })).json();
+        if (['fetching', 'analysing', 'starting'].includes(s.state)) {
+          $('#fetchBtn').disabled = true;
+          setLoader(s.state, s.log || [], s.started, s.finished);
+          pollStatus();
+        }
+      } catch {}
+    }
+  })();
+})();
+</script>
+</body>
+</html>
