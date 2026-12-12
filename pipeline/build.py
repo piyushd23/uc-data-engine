@@ -39,8 +39,13 @@ def label(d):
     d["need_trigger"] = d.low.apply(lambda t: tags(t, cb.NEED_TRIGGER))
     ry, rn = d.low.str.contains(cb.REPEAT_YES, regex=True), d.low.str.contains(cb.REPEAT_NO, regex=True)
     d["repeat_signal"] = np.select([rn & ~ry, ry & ~rn, ry & rn], ["Will not return", "Returns / loyal", "Was loyal, now leaving"], "Unknown")
+    # Redos, warranty claims, and bookings ending in a refund do not count as repeat bookings
+    no_count = d.low.str.contains(r"\b(?:redo|re-do|warrant\w*|guarantee|revisit|refund\w*)\b", regex=True)
+    d.loc[no_count & d.repeat_signal.eq("Returns / loyal"), "repeat_signal"] = "Does not count"
     d["expects_after"] = d.low.str.contains(cb.EXPECTATION_AFTER, regex=True)
     d["voice"] = "customer"
+    # Quick-service housekeeping (InstaHelp) is excluded
+    d.loc[d.category.apply(lambda cs: "InstaHelp" in cs), "voice"] = "excluded"
     d.loc[d.source.eq("youtube") & d.sub_source.astype(str).str.contains(r"IPO|Billion Dollar|work with|Joining|Career|share price|stock", case=False, regex=True), "voice"] = "non-customer"
     d.loc[d.low.str.contains(r"we're sorry|we understand your concern|team urbancompany|resolve@urbancompany|help@urbancompany"), "voice"] = "company reply"
     # generic Reddit threads that never touch home services are noise
@@ -129,7 +134,7 @@ def run(log=print, deep_n=150):
     R, L = cust[cust.repeat_signal == "Returns / loyal"], cust[cust.repeat_signal.isin(LEAVE)]
     compare = dict(n_return=int(len(R)), n_leave=int(len(L)), returners=share(R), leavers=share(L),
                    ret_alt=round(float((R.alternative.str.len() > 0).mean()), 3) if len(R) else 0, leave_alt=round(float((L.alternative.str.len() > 0).mean()), 3) if len(L) else 0)
-    cats = list(cb.CATEGORY); cat_topic, alt_by_cat, trig_by_cat = {}, {}, {}
+    cats = [c for c in cb.CATEGORY if c != "InstaHelp"]; cat_topic, alt_by_cat, trig_by_cat = {}, {}, {}
     def count(series):
         c = {}
         for a in series:

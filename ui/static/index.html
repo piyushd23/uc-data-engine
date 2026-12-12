@@ -509,7 +509,7 @@
   <!-- STEP 2: THEMES -->
   <section id="panel-themes" class="panel">
     <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px">
-      <p style="margin:0;color:var(--muted);font-size:14px">Themes extracted from the fetched reviews. Click <b>View evidence</b> on any theme to inspect the supporting posts.</p>
+      <p style="margin:0;color:var(--muted);font-size:14px">Themes extracted from the fetched reviews (excluding InstaHelp; redos, warranty claims &amp; refunds do not count as repeat bookings). Click <b>View evidence</b> on any theme to inspect the supporting posts.</p>
       <label style="font-size:13.5px;display:flex;align-items:center;gap:6px;cursor:pointer">
         <input type="checkbox" id="showAllThemes"> Show out-of-scope themes (e.g. pricing)
       </label>
@@ -650,7 +650,7 @@
     fillSelect($('#fSource'), 'All sources', [...new Set(P.map(p => p.s))]);
     fillSelect($('#fCategory'), 'All categories', Object.keys((D.codebook && D.codebook.CATEGORY) || {}));
     fillSelect($('#fSentiment'), 'All sentiments', ['positive', 'negative', 'mixed', 'neutral']);
-    fillSelect($('#fRepeat'), 'All repeat signals', ['Returns / loyal', 'Will not return', 'Was loyal, now leaving', 'Unknown']);
+    fillSelect($('#fRepeat'), 'All repeat signals', ['Returns / loyal', 'Will not return', 'Was loyal, now leaving', 'Does not count', 'Unknown']);
 
     if (!revBound) {
       revBound = true;
