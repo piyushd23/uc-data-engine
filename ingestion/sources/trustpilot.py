@@ -1,7 +1,7 @@
 # Trustpilot reviews: each public review page embeds its data as JSON in <script id="__NEXT_DATA__">.
 import concurrent.futures, json, re
 from config import settings as S
-from ingestion.common import get, post
+from ingestion.common import get, load_cached, post
 
 
 def parse(html):
@@ -17,6 +17,7 @@ def parse(html):
 
 
 def fetch(lim, log):
+    existing, seen_ids = load_cached("trustpilot")
     out = []
     max_p = lim["trustpilot_pages"]
 
@@ -40,7 +41,10 @@ def fetch(lim, log):
                     log(f"Trustpilot: {dom} failed ({err})"); stop = True; break
                 if not rows:
                     stop = True; break
-                out += rows
-            log(f"Trustpilot: {len(out)} reviews")
+                new_rows = [r for r in rows if r["id"] not in seen_ids]
+                out += new_rows
+                if len(new_rows) < len(rows):
+                    stop = True; break
+            log(f"Trustpilot: {len(out)} new" + (f" (+{len(existing)} cached)" if existing else ""))
             if stop: break
-    return out
+    return out + existing if existing else out

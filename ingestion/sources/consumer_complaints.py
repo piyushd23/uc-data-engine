@@ -1,9 +1,9 @@
 # ConsumerComplaints.in: list pages -> each complaint page -> title + body.
 # Layout-tolerant: prefers schema.org reviewBody, falls back to the longest text block.
-import re
+import concurrent.futures, re
 from bs4 import BeautifulSoup
 from config import settings as S
-from ingestion.common import get, post
+from ingestion.common import get, load_cached, post
 
 LINK_RX = re.compile(r"https?://www\.consumercomplaints\.in/[a-z0-9-]+-c\d+/?$")
 
@@ -32,21 +32,35 @@ def parse_complaint(html, url):
 
 
 def fetch(lim, log):
+    existing, seen_ids = load_cached("consumer_complaints")
     out, links = [], []
     for p in range(1, lim["consumer_complaints_pages"] + 1):
         url = S.CONSUMER_COMPLAINTS_URL + ("" if p == 1 else f"?page={p}")
         try:
-            new = [l for l in list_links(get(url).text) if l not in links]
+            page_links = list_links(get(url).text)
         except Exception as e:
             log(f"ConsumerComplaints: page {p} failed ({str(e)[:60]})"); break
-        if not new: break
-        links += new
-    for l in links:
+        if not page_links: break
+        hit_existing = False
+        for l in page_links:
+            cid = re.search(r"-c(\d+)", l)
+            rid = f"co_{cid.group(1) if cid else l}"
+            if rid in seen_ids:
+                hit_existing = True
+                continue
+            if l not in links: links.append(l)
+        if hit_existing: break
+
+    def _one(l):
         try:
             r = parse_complaint(get(l).text, l)
-            if len(r["text"].split()) >= 5: out.append(r)
+            return r if len(r["text"].split()) >= 5 else None
         except Exception:
-            continue
-        if len(out) % 10 == 0: log(f"ConsumerComplaints: {len(out)} complaints")
-    log(f"ConsumerComplaints: {len(out)} complaints")
-    return out
+            return None
+
+    if links:
+        with concurrent.futures.ThreadPoolExecutor(max_workers=6) as pool:
+            for r in pool.map(_one, links):
+                if r: out.append(r)
+    log(f"ConsumerComplaints: {len(out)} new" + (f" (+{len(existing)} cached)" if existing else ""))
+    return out + existing if existing else out

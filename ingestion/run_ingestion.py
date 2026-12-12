@@ -25,7 +25,7 @@ def clean(df):
     return df, funnel
 
 
-def run(sources=None, size="click", log=print):
+def run(sources=None, size="click", log=print, on_progress=None):
     sources = sources or SOURCES
     lim = S.LIMITS[size]
     RAW.mkdir(parents=True, exist_ok=True); PROC.mkdir(parents=True, exist_ok=True)
@@ -38,10 +38,13 @@ def run(sources=None, size="click", log=print):
 
     def _fetch_one(s):
         _safe_log(f"Fetching {s} …")
+        if on_progress: on_progress(s, "fetching", 0)
         try:
             got = importlib.import_module(f"ingestion.sources.{s}").fetch(lim, _safe_log)
+            if on_progress: on_progress(s, "done", len(got))
             return s, got, None
         except Exception as e:
+            if on_progress: on_progress(s, "error", 0)
             return s, None, str(e)[:200]
 
     with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, len(sources))) as pool:

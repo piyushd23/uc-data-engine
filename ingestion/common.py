@@ -54,3 +54,17 @@ def get(url, params=None, headers=None, tries=3, as_json=False, timeout=30):
         except Exception as e:  # noqa
             last = e; time.sleep(2 * (i + 1))
     raise RuntimeError(f"GET failed {url}: {last}")
+
+
+def load_cached(source):
+    """Return (cached_rows, seen_ids) from data/raw/{source}.csv if present."""
+    from pathlib import Path
+    import pandas as pd
+    csv_p = Path(__file__).resolve().parent.parent / f"data/raw/{source}.csv"
+    if not csv_p.exists():
+        return [], set()
+    try:
+        rows = pd.read_csv(csv_p).to_dict("records")
+        return rows, {str(r["id"]) for r in rows if r.get("id")}
+    except Exception:
+        return [], set()

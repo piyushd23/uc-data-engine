@@ -408,6 +408,23 @@
     border-radius: 6px;
     padding: 4px 9px;
   }
+  .loader-sources {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 10px;
+  }
+  .src-pill {
+    font-size: 12px;
+    padding: 2px 9px;
+    border-radius: 999px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--muted);
+  }
+  .src-pill.active { border-color: var(--primary); color: var(--primary); font-weight: 600; }
+  .src-pill.done { background: var(--pos-soft); border-color: transparent; color: var(--pos); font-weight: 600; }
+  .src-pill.error { background: var(--neg-soft); border-color: transparent; color: var(--neg); }
 </style>
 </head>
 <body>
@@ -420,8 +437,8 @@
     </div>
     <div class="fetch-controls" id="fetchCtl">
       <select id="fetchSize" aria-label="Fetch depth" style="padding:9px 10px">
-        <option value="full" selected>Max reviews (~1-2 min)</option>
-        <option value="click">Quick 3k (~15-25s)</option>
+        <option value="full" selected>Max reviews</option>
+        <option value="click">Quick (3k)</option>
       </select>
       <details class="sources-details">
         <summary>Sources</summary>
@@ -446,6 +463,7 @@
       </div>
     </div>
     <div class="loader-bar"><div id="loaderFill" class="loader-bar-fill"></div></div>
+    <div id="loaderSources" class="loader-sources"></div>
   </div>
   <pre id="flog" class="log-box"></pre>
 </header>
@@ -891,7 +909,7 @@
     if (timerHandle) { clearInterval(timerHandle); timerHandle = null; }
   }
 
-  function setLoader(state, logLines, startedUnix, finishedUnix) {
+  function setLoader(state, logLines, startedUnix, finishedUnix, progress) {
     const banner = $('#fetchLoader');
     const spin = $('#loaderSpin');
     const title = $('#loaderTitle');
@@ -903,6 +921,32 @@
     banner.classList.add('visible');
     spin.classList.remove('done');
 
+    const entries = Object.entries(progress || {});
+    if (entries.length) {
+      const doneCount = entries.filter(([, v]) => v.status === 'done' || v.status === 'error').length;
+      const totalPosts = entries.reduce((acc, [k, v]) => acc + (k === 'uc_filings' ? 0 : (v.n || 0)), 0);
+      $('#loaderSources').innerHTML = entries.map(([k, v]) => {
+        const cls = v.status === 'done' ? 'done' : v.status === 'fetching' ? 'active' : v.status === 'error' ? 'error' : '';
+        const icon = v.status === 'done' ? '✓' : v.status === 'fetching' ? '⏳' : v.status === 'error' ? '✕' : '•';
+        const cnt = v.n ? ` ${fmt(v.n)}` : '';
+        return `<span class="src-pill ${cls}">${icon} ${esc(SRC[k] || k)}${cnt}</span>`;
+      }).join('');
+
+      if (state === 'fetching' || state === 'analysing') {
+        $('#kpis').innerHTML = `
+          <div class="kpi-card"><b>${totalPosts ? fmt(totalPosts) : '…'}</b><span>Reviews collected so far</span></div>
+          <div class="kpi-card"><b>${doneCount} / ${entries.length}</b><span>Sources completed</span></div>
+          <div class="kpi-card"><b>${state === 'analysing' ? 'Extracting…' : 'Pending'}</b><span>Themes</span></div>
+          <div class="kpi-card"><b>${state === 'analysing' ? 'Scoring…' : 'Pending'}</b><span>Returning vs Leaving</span></div>
+        `;
+      }
+      if (state === 'fetching' && entries.length) {
+        fill.style.width = `${Math.round(18 + (doneCount / entries.length) * 45)}%`;
+      }
+    } else {
+      $('#loaderSources').innerHTML = '';
+    }
+
     if (state === 'starting') {
       if (!timerHandle) startTimer(startedUnix);
       title.textContent = 'Starting fetch…';
@@ -911,15 +955,15 @@
       btn.textContent = 'Fetching…';
     } else if (state === 'fetching') {
       if (!timerHandle) startTimer(startedUnix);
-      title.textContent = 'Step 1/2: Fetching reviews…';
-      sub.textContent = lastLine || 'Collecting posts from Play Store, App Store, Trustpilot, ConsumerComplaints…';
-      fill.style.width = '48%';
+      title.textContent = 'Step 1/2: Fetching cached & new reviews…';
+      sub.textContent = lastLine || 'Updating sources in parallel…';
+      if (!entries.length) fill.style.width = '48%';
       btn.textContent = 'Fetching…';
     } else if (state === 'analysing') {
       if (!timerHandle) startTimer(startedUnix);
       title.textContent = 'Step 2/2: Extracting themes & evidence…';
       sub.textContent = lastLine || 'Clustering topics and scoring customer themes';
-      fill.style.width = '82%';
+      fill.style.width = '84%';
       btn.textContent = 'Analysing…';
     } else if (state === 'done') {
       stopTimer();
@@ -1003,7 +1047,7 @@
     const log = $('#flog');
     let misses = 0;
     for (;;) {
-      await new Promise(r => setTimeout(r, 1200));
+      await new Promise(r => setTimeout(r, 700));
       let s;
       try {
         const res = await fetch('api/status', { cache: 'no-store' });
@@ -1019,7 +1063,7 @@
         }
         continue;
       }
-      setLoader(s.state, s.log || [], s.started, s.finished);
+      setLoader(s.state, s.log || [], s.started, s.finished, s.progress);
       log.textContent = `Status: ${s.state}\n` + (s.log || []).join('\n');
       log.scrollTop = log.scrollHeight;
       if (s.state === 'done') {
@@ -1066,7 +1110,7 @@
         const s = await (await fetch('api/status', { cache: 'no-store' })).json();
         if (['fetching', 'analysing', 'starting'].includes(s.state)) {
           $('#fetchBtn').disabled = true;
-          setLoader(s.state, s.log || [], s.started, s.finished);
+          setLoader(s.state, s.log || [], s.started, s.finished, s.progress);
           pollStatus();
         }
       } catch {}

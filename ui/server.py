@@ -20,7 +20,7 @@ ADMIN_TOKEN = os.getenv("ADMIN_TOKEN", "")           # set it to stop strangers 
 COOLDOWN_S = int(os.getenv("REFRESH_COOLDOWN_S", "0"))
 
 app = FastAPI(title="UC repeat-booking discovery engine")
-JOB = {"state": "idle", "log": [], "started": None, "finished": None, "error": None, "sources": []}
+JOB = {"state": "idle", "log": [], "started": None, "finished": None, "error": None, "sources": [], "progress": {}}
 LOCK = threading.Lock()
 
 
@@ -29,9 +29,13 @@ def _log(msg):
     JOB["log"] = JOB["log"][-300:]
 
 
+def _progress(src, st, n):
+    JOB["progress"][src] = {"status": st, "n": n}
+
+
 def _job(sources, size, deep_n):
     try:
-        JOB["state"] = "fetching"; run_ingestion.run(sources, size, log=_log)
+        JOB["state"] = "fetching"; run_ingestion.run(sources, size, log=_log, on_progress=_progress)
         JOB["state"] = "analysing"; build.run(log=_log, deep_n=deep_n)
         JOB["state"] = "done"
     except Exception as e:
@@ -70,7 +74,9 @@ def refresh(req: RefreshReq, x_admin_token: str = Header(default="")):
         raise HTTPException(429, f"Data was refreshed {int(time.time() - JOB['finished'])}s ago. Try again in a few minutes.")
     if not LOCK.acquire(blocking=False):
         raise HTTPException(409, "A fetch is already running")
-    JOB.update(state="starting", log=[], started=time.time(), finished=None, error=None, sources=req.sources or run_ingestion.SOURCES)
+    src_list = req.sources or run_ingestion.SOURCES
+    JOB.update(state="starting", log=[], started=time.time(), finished=None, error=None, sources=src_list,
+               progress={s: {"status": "waiting", "n": 0} for s in src_list})
     threading.Thread(target=_job, args=(req.sources, req.size, max(0, min(req.deep_n, 300))), daemon=True).start()
     return {"started": True}
 
@@ -78,7 +84,7 @@ def refresh(req: RefreshReq, x_admin_token: str = Header(default="")):
 @app.get("/api/status")
 def status():
     return JSONResponse(
-        {k: JOB[k] for k in ("state", "log", "started", "finished", "error", "sources")},
+        {k: JOB[k] for k in ("state", "log", "started", "finished", "error", "sources", "progress")},
         headers={"Cache-Control": "no-store"},
     )
 
