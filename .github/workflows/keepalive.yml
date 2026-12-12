@@ -1,0 +1,19 @@
+name: Keep Render Online
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping /api/health
+        env:
+          RENDER_URL: ${{ vars.RENDER_URL }}
+        run: |
+          URL="${RENDER_URL:-https://uc-discovery-engine.onrender.com}"
+          echo "Pinging ${URL}/api/health"
+          curl -fsSL --max-time 30 --retry 2 "${URL}/api/health"
+          echo ""
