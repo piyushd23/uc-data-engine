@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Evidence Log — UC Discovery Engine</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #f8f9fc;
+    --surface: #ffffff;
+    --surface-2: #f1f3f9;
+    --ink: #0f172a;
+    --muted: #64748b;
+    --border: #e5e7eb;
+    --primary: #753FEE;
+    --primary-soft: #f2ecfe;
+    --pos: #15803d;
+    --pos-soft: #dcfce7;
+    --neg: #b91c1c;
+    --neg-soft: #fee2e2;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font: 14.5px/1.6 'Inter', system-ui, -apple-system, sans-serif;
+  }
+  .wrap { max-width: 1020px; margin: 0 auto; padding: 32px 20px 72px; }
+  .topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 24px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border);
+  }
+  h1 { margin: 0; font-size: 26px; font-weight: 700; letter-spacing: -0.02em; }
+  .sub { margin: 4px 0 0; font-size: 13.5px; color: var(--muted); }
+  .back-btn {
+    display: inline-block;
+    text-decoration: none;
+    background: var(--primary);
+    color: #fff;
+    font-weight: 600;
+    font-size: 13.5px;
+    padding: 8px 16px;
+    border-radius: 8px;
+  }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px 22px;
+    margin-bottom: 20px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  }
+  h2 { margin: 0 0 10px; font-size: 18px; font-weight: 700; }
+  p { margin: 0 0 12px; }
+  .kpis {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 12px;
+    margin: 14px 0 18px;
+  }
+  .kpi {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+  }
+  .kpi b { display: block; font-size: 22px; font-weight: 700; }
+  .kpi span { font-size: 12.5px; color: var(--muted); }
+  .scroll { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { font-size: 12px; font-weight: 600; color: var(--muted); background: var(--surface-2); }
+  td.r, th.r { text-align: right; font-variant-numeric: tabular-nums; }
+  .pill {
+    display: inline-block;
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .pill.ok { background: var(--pos-soft); color: var(--pos); }
+  .pill.miss { background: var(--neg-soft); color: var(--neg); }
+  .pill.pri { background: var(--primary-soft); color: var(--primary); }
+  .fix-item {
+    border-left: 3px solid var(--primary);
+    padding: 6px 0 6px 14px;
+    margin-bottom: 14px;
+  }
+  .fix-item:last-child { margin-bottom: 0; }
+  .fix-item h3 { margin: 0 0 4px; font-size: 15px; }
+  .fix-item p { margin: 0; font-size: 13.5px; color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <div>
+      <h1>AI Evidence Log</h1>
+      <p class="sub">UC 90-Day Repeat-Booking Discovery Engine · Sources, 20-Item Golden Set &amp; AI Corrections</p>
+    </div>
+    <a class="back-btn" href="/">← Back to Discovery Engine</a>
+  </div>
+
+  <!-- 1. SOURCES & VOLUME -->
+  <section class="card">
+    <h2>1. Sources &amp; Volume Analysed</h2>
+    <p style="color:var(--muted);font-size:13.5px">All public customer posts were collected within a 24-month window, cleaned (minimum 5 words, deduplicated), and filtered to exclude non-customer noise and InstaHelp (quick-service housekeeping).</p>
+    <div class="kpis">
+      <div class="kpi"><b>39,663</b><span>Raw posts collected</span></div>
+      <div class="kpi"><b>23,702</b><span>Clean &amp; deduplicated</span></div>
+      <div class="kpi"><b>14,323</b><span>On-topic customer posts</span></div>
+      <div class="kpi"><b>6,334</b><span>Repeat / switching relevant</span></div>
+    </div>
+    <div class="scroll">
+      <table>
+        <thead>
+          <tr><th>Source</th><th class="r">Clean Posts</th><th class="r">On-Topic</th><th class="r">Positive</th><th class="r">Negative</th><th class="r">Bias Weight</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Google Play Store (<code>google_play</code>)</td><td class="r">23,138</td><td class="r">13,933</td><td class="r">41.3%</td><td class="r">54.7%</td><td class="r">0.5</td></tr>
+          <tr><td>Apple App Store (<code>app_store</code>)</td><td class="r">394</td><td class="r">238</td><td class="r">40.9%</td><td class="r">54.8%</td><td class="r">0.5</td></tr>
+          <tr><td>ConsumerComplaints.in (<code>consumer_complaints</code>)</td><td class="r">170</td><td class="r">152</td><td class="r">0.0%</td><td class="r">100.0%</td><td class="r">0.3</td></tr>
+          <tr><td>UC Public Filings (<code>uc_filings</code>)</td><td class="r">64 facts</td><td class="r">—</td><td class="r">—</td><td class="r">—</td><td class="r">Context only</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 2. GOLDEN SET -->
+  <section class="card">
+    <h2>2. Golden Set Evaluation (20 Hand-Labelled Posts)</h2>
+    <p style="color:var(--muted);font-size:13.5px">Stratified 20-post sample across repeat signals (<code>Returns / loyal</code>, <code>Will not return</code>, <code>Does not count</code>, <code>Unknown</code>) audited by hand against the engine's codebook labels.</p>
+    <div class="kpis">
+      <div class="kpi"><b>20</b><span>Posts labelled by hand</span></div>
+      <div class="kpi"><b>75% (15/20)</b><span>Repeat-signal agreement</span></div>
+      <div class="kpi"><b>5 / 20</b><span>Engine failures found</span></div>
+      <div class="kpi"><b>100% (5/5)</b><span>Redo/warranty/refund accuracy</span></div>
+    </div>
+
+    <div class="scroll">
+      <table>
+        <thead>
+          <tr><th>ID</th><th>Source</th><th>Text Excerpt</th><th>Human Label</th><th>Engine Label</th><th>Match</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>G01</code></td><td>Play 5★</td><td>"most of the service providers are competent, well behaved, and very professional..."</td><td>Returns / loyal</td><td>Returns / loyal</td><td><span class="pill ok">✓ Agree</span></td></tr>
+          <tr><td><code>G02</code></td><td>Play 1★</td><td>"earlier it was just average... cancelling slots after confirmation... wasted my time many times"</td><td>Will not return</td><td>Returns / loyal</td><td><span class="pill miss">✗ Failed</span></td></tr>
+          <tr><td><code>G03</code></td><td>Play 1★</td><td>"very worst experience! they cleaned the bathroom which turned out to be the same before and after..."</td><td>Will not return</td><td>Returns / loyal</td><td><span class="pill miss">✗ Failed</span></td></tr>
+          <tr><td><code>G04</code></td><td>Play 5★</td><td>"I had a great experience for the very 1st time from urban company for kitchen cleaning..."</td><td>Unclear (1st time)</td><td>Returns / loyal</td><td><span class="pill miss">✗ Failed</span></td></tr>
+          <tr><td><code>G05</code></td><td>Play 1★</td><td>"dont buy this product... using for past 8 months... claimed 2 years no service cost still i have paid"</td><td>Will not return</td><td>Returns / loyal</td><td><span class="pill miss">✗ Failed</span></td></tr>
+          <tr><td><code>G06</code></td><td>Play 1★</td><td>"AC related services are currently unavailable now... installed &amp; Uninstalled this App. waste of time."</td><td>Will not return</td><td>Will not return</td><td><span class="pill ok">✓ Agree</span></td></tr>
+          <tr><td><code>G07</code></td><td>Play 1★</td><td>"bookings get automatically cancelled by the support team... I would never recommend anyone..."</td><td>Will not return</td><td>Will not return</td><td><span class="pill ok">✓ Agree</span></td></tr>
+          <tr><td><code>G08</code></td><td>Play 1★</td><td>"Worst service ever. The staff was very rude... I will never book any service from here."</td><td>Will not return</td><td>Will not return</td><td><span class="pill ok">✓ Agree</span></td></tr>
+          <tr><td><code>G09</code></td><td>Play 1★</td><td>"After the IPO, value for money factor is gone.. no longer has a connection with the professionals..."</td><td>Will not return</td><td>Will not return</td><td><span class="pill ok">✓ Agree</span></td></tr>
+          <tr><td><code>G10</code></td><td>Play 1★</td><td>"Please stop using urban clap i am locked at my home due to UC carpenter work... no customer support"</td><td>Will not return</td><td>Will not return</td><td><span class="pill ok">✓ Agree</span></td></tr>
+          <tr><td><code>G11</code></td><td>Play 1★</td><td>"9 days after AC leakage service, the problem started again... asked to book again as warranty is 10 days"</td><td>Does not count</td><td>Does not count</td><td><span class="pill ok">✓ Agree</span></td></tr>
+          <tr><td><code>G12</code></td><td>Play 1★</td><td>"worst service and refund not received, calling uc don't respond, chating uc app..."</td><td>Does not count</td><td>Does not count</td><td><span class="pill ok">✓ Agree</span></td></tr>
+          <tr><td><code>G13</code></td><td>Play 1★</td><td>"booked for bathroom cleaning... said first need to get it cleaned then book again. refunded my booking"</td><td>Does not count</td><td>Does not count</td><td><span class="pill ok">✓ Agree</span></td></tr>
+          <tr><td><code>G14</code></td><td>Play 1★</td><td>"booked slot gets postpone and than cancel. Have to book again... full refund was not credited."</td><td>Does not count</td><td>Does not count</td><td><span class="pill ok">✓ Agree</span></td></tr>
+          <tr><td><code>G15</code></td><td>Play 1★</td><td>"1 month warranty they gave on ac repair and it broke 4 times after their service..."</td><td>Does not count</td><td>Does not count</td><td><span class="pill ok">✓ Agree</span></td></tr>
+          <tr><td><code>G16</code></td><td>Play 1★</td><td>"urbon company thief and froud company rate Kuch aur letta hai... i no booking urbon company"</td><td>Will not return</td><td>Unknown</td><td><span class="pill miss">✗ Failed</span></td></tr>
+          <tr><td><code>G17</code></td><td>Play 1★</td><td>"Very bad customer support, no way to contact via phone, only offer bot chat, which is of no use."</td><td>Unknown</td><td>Unknown</td><td><span class="pill ok">✓ Agree</span></td></tr>
+          <tr><td><code>G18</code></td><td>Play 1★</td><td>"chat support still not work, i lot of time try launch complaint but complaint not launch"</td><td>Unknown</td><td>Unknown</td><td><span class="pill ok">✓ Agree</span></td></tr>
+          <tr><td><code>G19</code></td><td>Play 1★</td><td>"Unprofessional and incompetent lot. Unnecessary and non stop phone calls/ messages..."</td><td>Unknown</td><td>Unknown</td><td><span class="pill ok">✓ Agree</span></td></tr>
+          <tr><td><code>G20</code></td><td>Play 1★</td><td>"people just come and say some other issue just to collect the booked amount."</td><td>Unknown</td><td>Unknown</td><td><span class="pill ok">✓ Agree</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p style="margin-top:12px;font-size:13px;color:var(--muted)"><b>Where it failed:</b> (1) Frequency phrases like <i>"many times"</i> (G02) or <i>"past 8 months"</i> (G05) inside 1★ complaints triggered false <code>Returns / loyal</code> tags; (2) <i>"1st time"</i> (G04) was misread as repeat loyalty; (3) Hinglish/broken-English churn like <i>"i no booking urbon company"</i> (G16) was missed by English regexes and fell back to <code>Unknown</code>.</p>
+  </section>
+
+  <!-- 3. REJECTED / CORRECTED AI OUTPUTS -->
+  <section class="card">
+    <h2>3. Places Where AI / Engine Output Was Rejected or Corrected</h2>
+    <div class="fix-item">
+      <h3>1. Rejected false "repeat booking" counts on redos, warranty claims &amp; refunds</h3>
+      <p><b>What the engine did:</b> Reviews saying <i>"had to book again because warranty expired"</i> or <i>"asked to book again after refund"</i> matched repeat-booking regexes and were counted as <code>Returns / loyal</code>.<br>
+      <b>Why we corrected it:</b> By the product brief, redos, warranty claims, and refunded bookings do not count as repeat bookings. Added a rule in <code>pipeline/build.py</code> forcing any post matching <code>redo|warranty|guarantee|revisit|refund</code> out of <code>Returns / loyal</code> into <code>Does not count</code>.</p>
+    </div>
+    <div class="fix-item">
+      <h3>2. Excluded InstaHelp (quick-service housekeeping) from themes and metrics</h3>
+      <p><b>What the engine did:</b> Early runs included InstaHelp reviews in opportunity scoring and even surfaced an NMF cluster (<i>"InstaHelp: no slots, packs unusable"</i>) as a top retention driver.<br>
+      <b>Why we corrected it:</b> Quick-service housekeeping (InstaHelp) is out of scope for the 90-day home-services repeat metric. Updated <code>pipeline/build.py</code> to mark all InstaHelp posts as <code>excluded</code> so they do not skew theme rankings or category health.</p>
+    </div>
+    <div class="fix-item">
+      <h3>3. Dropped 6 noisy NMF topic clusters and merged 1 duplicate</h3>
+      <p><b>What the engine did:</b> Unsupervised TF-IDF + NMF produced 14 clusters, including <i>"Brand-name cluster"</i> (902 posts), <i>"Hinglish stop-words: hai, nahi, bhi"</i> (414 posts), <i>"Generic venting: worst"</i> (1,532 posts), and two <i>"Short praise, no detail"</i> clusters (1,943 posts).<br>
+      <b>Why we corrected it:</b> None of these represent actionable product problems. Dropped all 6 noise clusters in <code>name_cluster()</code> and merged <i>"Waited, pro did not come"</i> (912 posts) into <code>Cancellation / no-show</code>.</p>
+    </div>
+  </section>
+</div>
+</body>
+</html>

@@ -110,6 +110,11 @@ def data():
     return FileResponse(f, headers={"Cache-Control": "no-store"})
 
 
+@app.get("/evidence-log")
+def evidence_log():
+    return FileResponse(STATIC / "evidence-log.html")
+
+
 @app.get("/")
 def index():
     return FileResponse(STATIC / "index.html")
