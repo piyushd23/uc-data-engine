@@ -1,9 +1,9 @@
 {
-  "collected_at": "2026-12-12T19:06:11.886921+00:00",
+  "collected_at": "2026-12-13T06:42:27.802017+00:00",
   "size": "full",
   "months_back": 24,
   "per_source_raw": {
-    "google_play": 38975,
+    "google_play": 38993,
     "app_store": 500,
     "trustpilot": 0,
     "consumer_complaints": 170,
@@ -13,16 +13,16 @@
   "funnel": [
     [
       "Collected (all sources)",
-      39645
+      39663
     ],
     [
       "After removing < 5 words",
-      23767
+      23776
     ],
     [
       "After removing duplicates",
-      23693
+      23702
     ]
   ],
-  "seconds": 214
+  "seconds": 25
 }
