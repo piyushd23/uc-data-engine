@@ -468,6 +468,31 @@
   .cat-table td.r, .cat-table th.r { text-align: right; font-variant-numeric: tabular-nums; }
   .cat-table tr:last-child td { border-bottom: 0; }
 
+  .prov-bar {
+    font-size: 12.5px;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+  .sec-title {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin: 22px 0 12px;
+    gap: 10px;
+  }
+  .sec-title h3 { margin: 0; font-size: 16px; font-weight: 700; }
+  .opp-card {
+    background: var(--surface);
+    border: 1px solid #ddd6fe;
+    border-radius: var(--radius);
+    padding: 18px;
+    box-shadow: var(--shadow);
+  }
+  .opp-from { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+  .opp-title { font-size: 15.5px; font-weight: 700; margin: 0 0 6px; color: var(--ink); }
+  .opp-desc { font-size: 13.5px; color: var(--muted); margin: 0 0 10px; }
+  .opp-list { margin: 0; padding-left: 18px; font-size: 13px; color: var(--ink); display: flex; flex-direction: column; gap: 4px; }
+
   @media (max-width: 820px) {
     .shell { flex-direction: column; }
     .sidebar { width: 100%; height: auto; position: static; border-right: 0; border-bottom: 1px solid var(--border); padding: 14px 16px; }
@@ -531,10 +556,11 @@
 
     <!-- DASHBOARD -->
     <section id="panel-dashboard" class="panel active">
+      <div class="prov-bar" id="provBar">Urban Company · 90-day repeat booking research</div>
       <div class="page-head">
         <div>
-          <h2>Discovery Dashboard</h2>
-          <p>Why customers do or do not book Urban Company again within 90 days.</p>
+          <h2>Why do customers stop booking within 90 days?</h2>
+          <p>What triggers the need → where the repeat chain breaks → where they go → where the opportunity is.</p>
         </div>
       </div>
 
@@ -742,14 +768,63 @@
     return Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([k, v]) => `${k} (${v})`).join(', ') || 'None named';
   }
 
+  const PROBLEM_HEADLINES = {
+    'Cancellation / no-show': 'Professionals cancel last-minute or do not show up',
+    'Slot / availability': 'No slots available when the need is urgent',
+    'Pro skill / quality': 'Inconsistent professional skill and job quality',
+    'Repeat problem / warranty': 'Repairs do not hold and warranty claims drag on',
+    'Support / refund': 'Customers hit bots instead of humans when asking for help',
+    'Trust / safety / behaviour': 'Trust, safety, or behaviour issues break confidence',
+    "Can't rebook same professional": 'Happy customers cannot easily rebook the same pro',
+    'App / booking UX': 'App friction and checkout confusion slow down rebooking',
+    'Not available in my area': 'Service coverage drops in outer areas and tier-2 cities',
+    'Next need / reminder': 'Customers forget UC between infrequent home-service needs',
+    'Price / extra charges': 'Unexpected add-on charges at the doorstep'
+  };
+
+  const OPPORTUNITY_IDEAS = {
+    'Cancellation / no-show': {
+      title: 'Guaranteed slot & instant backup pro',
+      desc: 'Prevent the first broken job from causing permanent churn.',
+      bullets: ['Auto-assign a verified backup pro if the first pro cancels within 2h', 'Live ETA & proactive delay alerts before the slot window', 'Instant 1-tap reschedule with priority slot credit']
+    },
+    'Slot / availability': {
+      title: 'Real-time urgent & waitlist slots',
+      desc: 'Capture breakdown-led demand before customers call a local mechanic.',
+      bullets: ['Show earliest guaranteed arrival across nearby pros', 'Smart waitlist that notifies as soon as a same-day slot opens', 'Pre-bookable emergency slots for AC & appliance breakdowns']
+    },
+    'Pro skill / quality': {
+      title: 'Standardized checklist & upfront diagnosis',
+      desc: 'Reduce quality variance and surprise repair quotes.',
+      bullets: ['Photo-verified job completion checklist shared with the customer', 'Transparent rate card & second-opinion check before costly repairs', 'Auto-match top-rated pros for complex appliance jobs']
+    },
+    'Repeat problem / warranty': {
+      title: 'Zero-friction warranty & redo flow',
+      desc: 'Make post-job fixes effortless when a repair does not hold.',
+      bullets: ['1-tap warranty claim from past booking with auto-assigned senior pro', 'Clear warranty coverage badge & expiry date on every invoice', 'Proactive 7-day check-in after appliance repairs']
+    },
+    'Support / refund': {
+      title: 'Human-first escalation for failed jobs',
+      desc: 'Stop support friction from turning a bad job into a permanent leaver.',
+      bullets: ['Direct callback option when a job is marked incomplete or disputed', 'Instant partial/full refund status tracker in the app', 'Skip chatbot loops for active warranty or no-show tickets']
+    },
+    "Can't rebook same professional": {
+      title: '1-tap "Book same pro" on past jobs',
+      desc: 'Turn satisfied first-time customers into effortless repeaters.',
+      bullets: ['Pin favourite pros to the home screen with their next open slots', 'Notify customers when their preferred pro is available nearby', 'Let customers request their past pro even for a new category']
+    }
+  };
+
   function themeCardHTML(o, maxScore) {
+    const headline = PROBLEM_HEADLINES[o.topic] || o.topic;
     return `
       <div class="theme-card">
         <div>
           <div class="theme-head">
-            <h3 class="theme-title">${esc(o.topic)}</h3>
+            <h3 class="theme-title">${esc(headline)}</h3>
             <span class="theme-score">Score ${o.score}</span>
           </div>
+          <div style="font-size:12px;color:var(--muted);margin-top:4px">${esc(o.topic)}</div>
           <div class="bar-track"><div class="bar-fill" style="width:${Math.max((o.score / maxScore) * 100, 3)}%"></div></div>
         </div>
         <div class="theme-meta-grid">
@@ -768,18 +843,20 @@
     const f = D.funnel || {};
     const c = D.compare || {};
     const opps = D.opportunities || [];
+    const srcs = [...(D.sources || [])].sort((a, b) => b.n - a.n);
 
+    $('#provBar').textContent = `Based on ${fmt(f.total)} analyzed posts · ${srcs.map(s => SRC[s.source] || s.source).join(', ')}`;
     $('#badgeThemes').textContent = opps.filter(o => !o.out_of_scope).length;
     $('#badgeReviews').textContent = fmt((D.posts || []).length);
 
+    const onTopicPct = f.total ? Math.round((f.on_topic / f.total) * 100) : 0;
     $('#kpis').innerHTML = `
-      <div class="kpi-card"><b>${fmt(f.total)}</b><span>Total posts analysed</span></div>
-      <div class="kpi-card"><b>${D.n_sources || 0}</b><span>Data sources</span></div>
-      <div class="kpi-card"><b>${opps.length}</b><span>Themes extracted</span></div>
+      <div class="kpi-card"><b>${fmt(f.total)}</b><span>Posts analyzed</span></div>
+      <div class="kpi-card"><b>${fmt(f.on_topic)}</b><span>On-topic (${onTopicPct}% of analyzed)</span></div>
+      <div class="kpi-card"><b>${opps.filter(o => !o.out_of_scope).length}</b><span>Problem themes (excl. InstaHelp)</span></div>
       <div class="kpi-card"><b>${fmt(c.n_return)} · ${fmt(c.n_leave)}</b><span>Returning vs Leaving</span></div>
     `;
 
-    const srcs = [...(D.sources || [])].sort((a, b) => b.n - a.n);
     const maxSrc = Math.max(...srcs.map(s => s.n), 1);
     const srcBarsHTML = srcs.map(s => `
       <div class="hbar-row">
@@ -824,14 +901,30 @@
 
     const top4 = opps.filter(o => !o.out_of_scope).slice(0, 4);
     const maxScore = Math.max(...top4.map(o => o.score || 0), 1);
+    const oppCardsHTML = top4.map(o => {
+      const idea = OPPORTUNITY_IDEAS[o.topic] || {
+        title: `Improve ${o.topic.toLowerCase()}`,
+        desc: o.step || 'Reduce friction in the 90-day repeat journey.',
+        bullets: [`Inspect ${fmt(o.n)} supporting posts`, 'Identify root cause in customer flow', 'Test targeted fix with returning users']
+      };
+      return `
+        <div class="opp-card">
+          <div class="opp-from">From: ${esc(PROBLEM_HEADLINES[o.topic] || o.topic)} · ${fmt(o.n)} posts</div>
+          <h4 class="opp-title">${esc(idea.title)}</h4>
+          <p class="opp-desc">${esc(idea.desc)}</p>
+          <ul class="opp-list">${idea.bullets.map(b => `<li>${esc(b)}</li>`).join('')}</ul>
+        </div>
+      `;
+    }).join('');
+
     $('#dashBody').innerHTML = `
       <div class="dash-grid">
         <div class="viz-card">
-          <div class="viz-head"><h3>Fetched Data by Source</h3><span>${fmt(f.on_topic)} on-topic customer posts</span></div>
+          <div class="viz-head"><h3>A. Fetched Data by Source</h3><span>${fmt(f.on_topic)} on-topic posts</span></div>
           ${srcBarsHTML || '<span style="color:var(--muted)">No sources</span>'}
         </div>
         <div class="viz-card">
-          <div class="viz-head"><h3>Returning vs Leaving Topics</h3><span>Share of posts</span></div>
+          <div class="viz-head"><h3>B. Returning vs Leaving Topics</h3><span>Share of posts</span></div>
           <div class="cmp-legend">
             <span><i class="cmp-dot" style="background:var(--primary)"></i>Returning (${fmt(c.n_return)})</span>
             <span><i class="cmp-dot" style="background:var(--accent)"></i>Leaving (${fmt(c.n_leave)})</span>
@@ -849,11 +942,16 @@
           ${altHTML || '<span style="color:var(--muted)">No alternatives named</span>'}
         </div>
       </div>
-      <div style="display:flex;justify-content:space-between;align-items:center;margin:6px 0 12px">
-        <h3 style="margin:0;font-size:16px">Top Opportunity Themes</h3>
-        <button id="dashAllThemesBtn" style="padding:6px 12px;font-size:13px">All themes →</button>
+      <div class="sec-title">
+        <h3>C. Top Problems</h3>
+        <button id="dashAllThemesBtn" style="padding:6px 12px;font-size:13px">All problems →</button>
       </div>
       <div class="themes-grid">${top4.map(o => themeCardHTML(o, maxScore)).join('')}</div>
+      <div class="sec-title">
+        <h3>D. Opportunity Areas</h3>
+        <span style="font-size:12.5px;color:var(--muted)">Product directions mapped from evidence</span>
+      </div>
+      <div class="themes-grid">${oppCardsHTML}</div>
     `;
     $('#dashAllThemesBtn').addEventListener('click', () => switchTab('themes'));
 
@@ -1289,7 +1387,12 @@
       if (r.ok) { h = await r.json(); serverLLM = h.llm === true; }
     } catch {}
 
-    $('#freshStatus').textContent = 'Ready — click Fetch Data';
+    try {
+      await loadData();
+    } catch {
+      $('#freshStatus').textContent = 'Ready — click Fetch Data';
+    }
+
     if (h && h.refresh) {
       setupFetch(h);
       try {
