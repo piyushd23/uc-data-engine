@@ -416,6 +416,58 @@
   .empty-state h3 { margin: 0 0 6px; color: var(--ink); font-size: 18px; }
   .empty-state p { margin: 0 0 18px; font-size: 14px; }
 
+  /* Dashboard Visuals */
+  .dash-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+  .viz-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px;
+    box-shadow: var(--shadow);
+  }
+  .viz-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 14px;
+    gap: 8px;
+  }
+  .viz-head h3 { margin: 0; font-size: 15px; font-weight: 700; }
+  .viz-head span { font-size: 12px; color: var(--muted); }
+  .hbar-row {
+    display: grid;
+    grid-template-columns: minmax(0, 11.5em) 1fr auto;
+    gap: 10px;
+    align-items: center;
+    font-size: 13px;
+    margin-bottom: 9px;
+  }
+  .hbar-row:last-child { margin-bottom: 0; }
+  .hbar-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--ink); font-weight: 500; }
+  .hbar-track { height: 8px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
+  .hbar-fill { height: 100%; background: var(--primary); border-radius: 999px; }
+  .hbar-fill.alt { background: var(--accent); }
+  .hbar-val { font-variant-numeric: tabular-nums; font-size: 12.5px; color: var(--muted); white-space: nowrap; }
+
+  .cmp-legend { display: flex; gap: 14px; font-size: 12px; color: var(--muted); margin-bottom: 12px; }
+  .cmp-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; }
+  .cmp-row { margin-bottom: 10px; font-size: 12.5px; }
+  .cmp-row:last-child { margin-bottom: 0; }
+  .cmp-top { display: flex; justify-content: space-between; margin-bottom: 4px; }
+  .cmp-bars { display: flex; flex-direction: column; gap: 3px; }
+  .cmp-bar { height: 6px; border-radius: 999px; }
+
+  .cat-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .cat-table th, .cat-table td { text-align: left; padding: 7px 6px; border-bottom: 1px solid var(--border); }
+  .cat-table th { font-size: 12px; font-weight: 600; color: var(--muted); }
+  .cat-table td.r, .cat-table th.r { text-align: right; font-variant-numeric: tabular-nums; }
+  .cat-table tr:last-child td { border-bottom: 0; }
+
   @media (max-width: 820px) {
     .shell { flex-direction: column; }
     .sidebar { width: 100%; height: auto; position: static; border-right: 0; border-bottom: 1px solid var(--border); padding: 14px 16px; }
@@ -727,10 +779,77 @@
       <div class="kpi-card"><b>${fmt(c.n_return)} · ${fmt(c.n_leave)}</b><span>Returning vs Leaving</span></div>
     `;
 
+    const srcs = [...(D.sources || [])].sort((a, b) => b.n - a.n);
+    const maxSrc = Math.max(...srcs.map(s => s.n), 1);
+    const srcBarsHTML = srcs.map(s => `
+      <div class="hbar-row">
+        <span class="hbar-label">${esc(SRC[s.source] || s.source)}</span>
+        <div class="hbar-track"><div class="hbar-fill" style="width:${Math.max((s.n / maxSrc) * 100, 3)}%"></div></div>
+        <span class="hbar-val">${fmt(s.n)} <span style="color:var(--neg)">(${pct(s.neg)} neg)</span></span>
+      </div>
+    `).join('');
+
+    const cmpTopics = Object.keys(c.returners || {})
+      .sort((a, b) => Math.abs((c.leavers[b] || 0) - (c.returners[b] || 0)) - Math.abs((c.leavers[a] || 0) - (c.returners[a] || 0)))
+      .slice(0, 6);
+    const maxCmp = Math.max(...cmpTopics.map(t => Math.max(c.returners[t] || 0, c.leavers[t] || 0)), 0.01);
+    const cmpHTML = cmpTopics.map(t => {
+      const r = c.returners[t] || 0, l = c.leavers[t] || 0;
+      return `
+        <div class="cmp-row">
+          <div class="cmp-top"><b>${esc(t)}</b><span style="color:var(--muted)">${pct(r)} vs ${pct(l)}</span></div>
+          <div class="cmp-bars">
+            <div class="cmp-bar" style="width:${Math.max((r / maxCmp) * 100, 2)}%;background:var(--primary)"></div>
+            <div class="cmp-bar" style="width:${Math.max((l / maxCmp) * 100, 2)}%;background:var(--accent)"></div>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    const cats = Object.entries(D.cat_topic || {}).sort((a, b) => b[1]._n - a[1]._n);
+    const catHTML = `<table class="cat-table">
+      <tr><th>Category</th><th class="r">Posts</th><th class="r">Negative</th><th class="r">Loyal</th><th class="r">Leaving</th></tr>
+      ${cats.map(([k, v]) => `<tr><td>${esc(k)}</td><td class="r">${fmt(v._n)}</td><td class="r">${pct(v._neg)}</td><td class="r" style="color:var(--pos)">${v._loyal}</td><td class="r" style="color:var(--neg)">${v._leave}</td></tr>`).join('')}
+    </table>`;
+
+    const alts = Object.entries(D.alt_counts || {}).sort((a, b) => b[1] - a[1]);
+    const maxAlt = Math.max(...alts.map(a => a[1]), 1);
+    const altHTML = alts.map(([k, v]) => `
+      <div class="hbar-row">
+        <span class="hbar-label">${esc(k)}</span>
+        <div class="hbar-track"><div class="hbar-fill alt" style="width:${Math.max((v / maxAlt) * 100, 3)}%"></div></div>
+        <span class="hbar-val">${fmt(v)}</span>
+      </div>
+    `).join('');
+
     const top4 = opps.filter(o => !o.out_of_scope).slice(0, 4);
     const maxScore = Math.max(...top4.map(o => o.score || 0), 1);
     $('#dashBody').innerHTML = `
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+      <div class="dash-grid">
+        <div class="viz-card">
+          <div class="viz-head"><h3>Fetched Data by Source</h3><span>${fmt(f.on_topic)} on-topic customer posts</span></div>
+          ${srcBarsHTML || '<span style="color:var(--muted)">No sources</span>'}
+        </div>
+        <div class="viz-card">
+          <div class="viz-head"><h3>Returning vs Leaving Topics</h3><span>Share of posts</span></div>
+          <div class="cmp-legend">
+            <span><i class="cmp-dot" style="background:var(--primary)"></i>Returning (${fmt(c.n_return)})</span>
+            <span><i class="cmp-dot" style="background:var(--accent)"></i>Leaving (${fmt(c.n_leave)})</span>
+          </div>
+          ${cmpHTML}
+        </div>
+      </div>
+      <div class="dash-grid">
+        <div class="viz-card">
+          <div class="viz-head"><h3>Service Category Health</h3><span>InstaHelp excluded</span></div>
+          ${catHTML}
+        </div>
+        <div class="viz-card">
+          <div class="viz-head"><h3>Where Customers Go Instead</h3><span>Named alternatives</span></div>
+          ${altHTML || '<span style="color:var(--muted)">No alternatives named</span>'}
+        </div>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin:6px 0 12px">
         <h3 style="margin:0;font-size:16px">Top Opportunity Themes</h3>
         <button id="dashAllThemesBtn" style="padding:6px 12px;font-size:13px">All themes →</button>
       </div>
@@ -1143,7 +1262,7 @@
         try {
           await loadData();
           log.textContent += '\nDone! Reviews, themes, and evidence updated.';
-          switchTab('themes');
+          switchTab('dashboard');
           setTimeout(() => { $('#fetchLoader').classList.remove('visible'); }, 2200);
         } catch {}
         return;
