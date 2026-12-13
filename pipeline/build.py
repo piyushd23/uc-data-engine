@@ -16,22 +16,35 @@ RAW, PROC, OUT = ROOT / "data/raw", ROOT / "data/processed", ROOT / "ui/static/d
 WEIGHTS = {"google_play": 0.5, "app_store": 0.5, "trustpilot": 0.3, "consumer_complaints": 0.3, "youtube": 1.0, "reddit": 1.0}
 POS = r"good|great|excellent|best|nice|awesome|happy|satisf|amazing|love|thank|perfect|recommend|wonderful|superb|helpful|accha|badhiya|mast"
 NEG = r"worst|bad|poor|pathetic|horrible|terrible|fraud|scam|cheat|useless|disappoint|never|waste|rude|not happy|unprofessional|bekar|ghatiya|loot"
+POS_RX, NEG_RX = re.compile(POS), re.compile(NEG)
 LEAVE = ["Will not return", "Was loyal, now leaving"]
 FOCUS = ["Can't rebook same professional", "Next need / reminder", "Not available in my area", "Slot / availability", "Cancellation / no-show"]
 
+_COMPILED = {}
 
-def tags(t, rules): return [k for k, p in rules.items() if re.search(p, t)]
+
+def _compiled(rules):
+    key = id(rules)
+    if key not in _COMPILED:
+        _COMPILED[key] = [(k, re.compile(p)) for k, p in rules.items()]
+    return _COMPILED[key]
+
+
+def tags(t, rules): return [k for k, rx in _compiled(rules) if rx.search(t)]
 
 
 def label(d):
     d = d.copy()
     d["text"] = d["text"].astype(str).str.strip(); d["low"] = d.text.str.lower(); d["words"] = d.low.str.split().str.len()
     d["rating"] = pd.to_numeric(d.rating, errors="coerce")
-    def senti(r):
-        if not pd.isna(r.rating): return "positive" if r.rating >= 4 else ("negative" if r.rating <= 2 else "mixed")
-        p, n = len(re.findall(POS, r.low)), len(re.findall(NEG, r.low))
-        return "positive" if p > n else "negative" if n > p else ("mixed" if p else "neutral")
-    d["sentiment"] = d.apply(senti, axis=1)
+    has_r = d["rating"].notna()
+    pc = d["low"].str.count(POS_RX)
+    nc = d["low"].str.count(NEG_RX)
+    d["sentiment"] = np.select(
+        [has_r & (d["rating"] >= 4), has_r & (d["rating"] <= 2), has_r, pc > nc, nc > pc, pc > 0],
+        ["positive", "negative", "mixed", "positive", "negative", "mixed"],
+        default="neutral",
+    )
     d["category"] = d.low.apply(lambda t: tags(t, cb.CATEGORY))
     d["topics"] = d.low.apply(lambda t: tags(t, cb.TOPIC))
     d["topics"] = d.apply(lambda r: [t for t in r.topics if "(praise)" not in t or r.sentiment == "positive"], axis=1)
@@ -75,9 +88,9 @@ def name_cluster(terms):
 def themes(d):
     rel = d[d.on_topic]
     if len(rel) < 200: return []
-    vec = TfidfVectorizer(max_df=0.4, min_df=5, ngram_range=(1, 2), stop_words="english", token_pattern=r"(?u)\b[a-z][a-z]{2,}\b")
+    vec = TfidfVectorizer(max_df=0.4, min_df=5, max_features=5000, ngram_range=(1, 2), stop_words="english", token_pattern=r"(?u)\b[a-z][a-z]{2,}\b")
     X = vec.fit_transform(rel.low); K = min(14, max(4, len(rel) // 300))
-    nmf = NMF(n_components=K, random_state=7, init="nndsvda", max_iter=400); W = nmf.fit_transform(X)
+    nmf = NMF(n_components=K, random_state=7, init="nndsvda", max_iter=200); W = nmf.fit_transform(X)
     terms = np.array(vec.get_feature_names_out()); lab = W.argmax(1); out = []
     for k in range(K):
         top = terms[np.argsort(nmf.components_[k])[::-1][:10]].tolist(); m = rel[lab == k]

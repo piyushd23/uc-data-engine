@@ -2,7 +2,7 @@
 # LLM "deep read" of a stratified sample: returned?, reason, alternative, unmet need.
 # Results are cached by post id in data/processed/deep_labels.json, so a refresh only pays for new posts.
 # The cache ships seeded with 175 labels Claude wrote by hand-reading posts (source="claude_manual").
-import json
+import concurrent.futures, json, threading
 from pathlib import Path
 import pandas as pd
 from pipeline import llm
@@ -48,17 +48,29 @@ def run(d, n=150, log=print):
     todo = pick(d, n); todo = todo[~todo.id.isin(cache.keys())]
     log(f"Deep labels: {len(todo)} new posts to read")
     rows = todo[["id", "text"]].to_dict("records")
-    for i in range(0, len(rows), 12):
-        batch = rows[i:i + 12]
+    batches = [rows[i:i + 12] for i in range(0, len(rows), 12)]
+    lock = threading.Lock()
+    done = [0]
+
+    def _run_batch(batch):
         txt = "\n".join(f'[{r["id"]}] {r["text"][:700]}' for r in batch)
+        valid_ids = {r["id"] for r in batch}
         try:
             res = llm.complete(PROMPT % (REASONS, ALTS, txt), want_json=True, max_tokens=1500)
-            for lab in res.get("labels", []):
-                if lab.get("id") in {r["id"] for r in batch}:
-                    lab["by"] = llm.mode(); cache[lab["id"]] = lab
+            with lock:
+                for lab in res.get("labels", []):
+                    if lab.get("id") in valid_ids:
+                        lab["by"] = llm.mode(); cache[lab["id"]] = lab
         except Exception as e:
-            log(f"Deep labels: batch failed ({str(e)[:80]})")
-        log(f"Deep labels: {min(i + 12, len(rows))}/{len(rows)}")
+            with lock:
+                log(f"Deep labels: batch failed ({str(e)[:80]})")
+        with lock:
+            done[0] += len(batch)
+            log(f"Deep labels: {done[0]}/{len(rows)}")
+
+    if batches:
+        with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
+            list(pool.map(_run_batch, batches))
     CACHE.parent.mkdir(parents=True, exist_ok=True)
     json.dump(cache, open(CACHE, "w"), indent=0)
     return cache
