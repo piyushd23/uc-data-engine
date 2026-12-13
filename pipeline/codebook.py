@@ -30,9 +30,9 @@ TOPIC = {
 }
 
 # Signals that a person IS a repeat customer
-REPEAT_YES = r"regular (customer|user)|loyal|since (years|\d+ years|long)|for (years|\d+ years|a long time)|always (use|book|go)|every (month|year)|been using|using (uc|urban|it) for|(\d+(st|nd|rd|th)|second|third|multiple|many) (time|booking)|booked (it )?again|again booked|will (book|use) again|book again|use again|next time (also|too)|dobara|phir se book|repeat (customer|booking)"
+REPEAT_YES = r"regular (customer|user)|loyal|since (years|\d+ years|long)|for (years|\d+ years|a long time)|always (use|book|go)|every (month|year)|been using|using (uc|urban|it) for|([2-9]\d*(?:nd|rd|th)|second|third|multiple) (time|booking)|booked (it )?again|again booked|will (book|use) again|(?<!not )book again|(?<!not )use again|next time (also|too)|dobara|phir se book|repeat (customer|booking)"
 # Signals that a person will NOT return
-REPEAT_NO = r"never (again|use|book|recommend)|uninstall|deleted? (the )?app|last time i|won.?t (use|book)|will not (use|book)|not (going to|gonna) (use|book)|switch(ed|ing)? to|don.?t (use|book)|stop(ped)? using|kabhi nahi|lost (a )?customer|bye bye|goodbye"
+REPEAT_NO = r"never (again|use|book|recommend)|uninstall|deleted? (the )?app|last time i|won.?t (use|book)|will not (use|book)|not (going to|gonna) (use|book)|switch(ed|ing)? to|don.?t (use|book)|stop(ped)? using|\bno (more )?(booking|using)\b|not booking (again|from)|kabhi nahi|nahi (book|karunga)|lost (a )?customer|bye bye|goodbye"
 
 ALTERNATIVE = {
     "Local provider": r"local (guy|technician|plumber|electrician|mechanic|market|person|vendor|shop|parlou?r|salon|ac)|outside (technician|person)|bahar (se|wala)|nearby (shop|technician)|road ?side",

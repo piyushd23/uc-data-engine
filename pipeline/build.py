@@ -54,7 +54,10 @@ def label(d):
     d["repeat_signal"] = np.select([rn & ~ry, ry & ~rn, ry & rn], ["Will not return", "Returns / loyal", "Was loyal, now leaving"], "Unknown")
     # Redos, warranty claims, and bookings ending in a refund do not count as repeat bookings
     no_count = d.low.str.contains(r"\b(?:redo|re-do|warrant\w*|guarantee|revisit|refund\w*)\b", regex=True)
-    d.loc[no_count & d.repeat_signal.eq("Returns / loyal"), "repeat_signal"] = "Does not count"
+    d.loc[no_count & (d.repeat_signal.eq("Returns / loyal") | d.low.str.contains(r"book(?:ed)? again|re-?book", regex=True)), "repeat_signal"] = "Does not count"
+    # Negative (1-2 star) complaints should not be marked "Returns / loyal" unless they explicitly say they will book/use again
+    neg_false_loyal = d.sentiment.eq("negative") & d.repeat_signal.eq("Returns / loyal") & ~d.low.str.contains(r"will (?:book|use) again", regex=True)
+    d.loc[neg_false_loyal, "repeat_signal"] = "Unknown"
     d["expects_after"] = d.low.str.contains(cb.EXPECTATION_AFTER, regex=True)
     d["voice"] = "customer"
     # Quick-service housekeeping (InstaHelp) is excluded
